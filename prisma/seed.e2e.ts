@@ -10,6 +10,9 @@ import {
   TipoQuestao,
 } from "@prisma/client";
 
+import { desconectarCatalogo, sincronizarCatalogo } from "./seed-catalogo";
+import { desconectarSeedLojaAvatarE2E, semearLojaAvatarE2E } from "./seed-e2e-loja-avatar";
+
 const prisma = new PrismaClient();
 
 /**
@@ -834,14 +837,32 @@ export async function executarSeedE2E(
 
 export const desconectarSeedE2E = () => prisma.$disconnect();
 
-// Mantem o comportamento historico de `npm run prisma:seed:e2e` para os testes
-// locais. O executor de homologacao importa a funcao acima e fornece IDs reais.
+/**
+ * Entrada de `npm run prisma:seed:e2e` (ambiente E2E local e do docker-compose.e2e).
+ * Depois do cenario historico, sincroniza o catalogo atual da loja, como o deploy
+ * faz: entram os itens de avatar (cabelo, acessorio, luva, calcado), a recompensa
+ * da conquista passa a ser o oculos de sol e os itens legados saem. Por fim, cria
+ * os alunos de teste dos E2E de loja e avatar.
+ */
+async function executarSeedE2ELocal() {
+  await executarSeedE2E();
+  await sincronizarCatalogo();
+  await semearLojaAvatarE2E();
+}
+
+// O executor de homologacao importa executarSeedE2E e fornece IDs reais.
 if (require.main === module) {
-  executarSeedE2E()
-    .then(desconectarSeedE2E)
+  executarSeedE2ELocal()
+    .then(async () => {
+      await desconectarSeedE2E();
+      await desconectarCatalogo();
+      await desconectarSeedLojaAvatarE2E();
+    })
     .catch(async (erro: unknown) => {
       console.error(erro);
       await desconectarSeedE2E();
+      await desconectarCatalogo();
+      await desconectarSeedLojaAvatarE2E();
       process.exit(1);
     });
 }
