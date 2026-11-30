@@ -11,6 +11,7 @@ import {
   schemaResponderQuestaoQuiz,
   schemaHistoricoQuizQuestoesUsuario,
   schemaMetricasProdutoR2,
+  schemaBuscarAjudaQuestao,
 } from "./quiz.schemas";
 import { buscarMetricasProdutoR2 } from "./metricas-r2";
 import { ConquistaService } from "../conquistas/conquistas.service";
@@ -56,6 +57,13 @@ quizRouter.get(
   "/historico",
   validarRequisicao(schemaHistoricoQuizQuestoesUsuario, "query"),
   quizController.buscarHistorico,
+);
+
+// GET ajuda da questao (% acerto/erro agregado e saiba mais), antes de responder.
+quizRouter.get(
+  "/questoes/:id/ajuda",
+  validarRequisicao(schemaBuscarAjudaQuestao, "params"),
+  quizController.buscarAjudaQuestao,
 );
 
 quizRouter.get(

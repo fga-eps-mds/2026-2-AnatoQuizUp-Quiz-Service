@@ -136,6 +136,8 @@ function criarRepositoryMock() {
     buscarQuantidadeDeQuestoesPorTema:
       jest.fn<QuizRepository["buscarQuantidadeDeQuestoesPorTema"]>(),
     listarQuestoesRespondidas: jest.fn<QuizRepository["listarQuestoesRespondidas"]>(),
+    buscarQuestaoParaAjuda: jest.fn<QuizRepository["buscarQuestaoParaAjuda"]>(),
+    contarRespostasPorAlternativa: jest.fn<QuizRepository["contarRespostasPorAlternativa"]>(),
   } as unknown as jest.Mocked<QuizRepository>;
 }
 
@@ -795,5 +797,56 @@ describe("Testa Quiz Service", () => {
     });
 
     expect(repository.listarQuestoesRespondidas).toHaveBeenCalledTimes(1);
+  });
+
+  test("Deve calcular os percentuais de acerto/erro da ajuda da questao", async () => {
+    repository.buscarQuestaoParaAjuda.mockResolvedValue({
+      respostaCorreta: AlternativaQuestao.B,
+      saibaMais: "O ventriculo esquerdo bombeia para a aorta.",
+    });
+    repository.contarRespostasPorAlternativa.mockResolvedValue([
+      { respostaMarcada: AlternativaQuestao.B, _count: { _all: 3 } },
+      { respostaMarcada: AlternativaQuestao.A, _count: { _all: 1 } },
+    ]);
+
+    const resultado = await quizService.buscarAjudaQuestao("questao-1");
+
+    expect(resultado).toEqual({
+      questaoId: "questao-1",
+      totalRespostas: 4,
+      percentualAcerto: 75,
+      percentualErro: 25,
+      saibaMais: "O ventriculo esquerdo bombeia para a aorta.",
+    });
+  });
+
+  test("Deve retornar percentuais null quando a questao ainda nao tem respostas", async () => {
+    repository.buscarQuestaoParaAjuda.mockResolvedValue({
+      respostaCorreta: AlternativaQuestao.B,
+      saibaMais: null,
+    });
+    repository.contarRespostasPorAlternativa.mockResolvedValue([]);
+
+    const resultado = await quizService.buscarAjudaQuestao("questao-1");
+
+    expect(resultado).toEqual({
+      questaoId: "questao-1",
+      totalRespostas: 0,
+      percentualAcerto: null,
+      percentualErro: null,
+      saibaMais: null,
+    });
+  });
+
+  test("Deve lançar 404 quando a questao da ajuda nao existe", async () => {
+    repository.buscarQuestaoParaAjuda.mockResolvedValue(null);
+
+    await expect(quizService.buscarAjudaQuestao("questao-inexistente")).rejects.toMatchObject({
+      codigoStatus: 404,
+      codigo: CodigoDeErro.NAO_ENCONTRADO,
+      message: MENSAGENS.questaoNaoEncontrada,
+    });
+
+    expect(repository.contarRespostasPorAlternativa).not.toHaveBeenCalled();
   });
 });

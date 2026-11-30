@@ -14,6 +14,7 @@ import {
   resolverParametrosPaginacao,
 } from "@/shared/utils/paginacao.util";
 import type { QuantidadeQuestoesPorTema } from "./dto/responses/quantidade_questao_tema_dto";
+import type { AjudaQuestaoDto } from "./dto/responses/ajuda_questao_dto";
 import { type ResolucaoQuestaoUsuarioDto } from "./dto/responses/resolucao_questao_usuario_dto";
 import { converterResolucaoQuestaoBancoToApi } from "./dto/mappers/historico_quiz.mapper";
 import { StatusTentativaQuiz, type Dificuldade } from "@prisma/client";
@@ -303,6 +304,49 @@ export class QuizService {
         porDificuldade: quantidadePorDificuldade,
       };
     });
+  }
+
+  /**
+   * Monta a ajuda da questao (% de acerto/erro agregado de todos os alunos e o
+   * saiba mais), exibida no modal ANTES do aluno responder. Nunca expoe o gabarito.
+   *
+   * @param questaoId Id da questao.
+   * @returns Estatistica agregada e o saiba mais da questao.
+   * @throws ErroAplicacao 404 se a questao nao existe/foi excluida.
+   */
+  async buscarAjudaQuestao(questaoId: string): Promise<AjudaQuestaoDto> {
+    const questao = await this.quizRepository.buscarQuestaoParaAjuda(questaoId);
+
+    if (!questao) {
+      throw new ErroAplicacao({
+        codigoStatus: 404,
+        codigo: CodigoDeErro.NAO_ENCONTRADO,
+        mensagem: MENSAGENS.questaoNaoEncontrada,
+      });
+    }
+
+    const agregado = await this.quizRepository.contarRespostasPorAlternativa(questaoId);
+    const totalRespostas = agregado.reduce((soma, item) => soma + item._count._all, 0);
+
+    let percentualAcerto: number | null = null;
+    let percentualErro: number | null = null;
+
+    if (totalRespostas > 0) {
+      const acertos =
+        agregado.find((item) => item.respostaMarcada === questao.respostaCorreta)?._count._all ??
+        0;
+
+      percentualAcerto = Math.round((acertos / totalRespostas) * 100);
+      percentualErro = Math.round(((totalRespostas - acertos) / totalRespostas) * 100);
+    }
+
+    return {
+      questaoId,
+      totalRespostas,
+      percentualAcerto,
+      percentualErro,
+      saibaMais: questao.saibaMais ?? null,
+    };
   }
 
   // Lista paginada do historico de questoes respondidas pelo usuario (com filtros).

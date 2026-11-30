@@ -18,6 +18,7 @@ jest.mock("@/config/db", () => ({
       findMany: jest.fn(),
       create: jest.fn(),
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     carteiraMoedas: {
       findUnique: jest.fn(),
@@ -454,5 +455,35 @@ describe("Testa QuizRepository", () => {
     );
 
     expect(resposta).toEqual({ data: [{ id: "erro-existente" }], total: 0 });
+  });
+
+  test("deve buscar o gabarito e o saiba mais da questao para a ajuda", async () => {
+    const questao = { respostaCorreta: AlternativaQuestao.B, saibaMais: "O coracao bombeia." };
+    (prisma.questao.findUnique as jest.Mock).mockResolvedValue(questao);
+
+    const resposta = await repository.buscarQuestaoParaAjuda("questao-1");
+
+    expect(prisma.questao.findUnique).toHaveBeenCalledWith({
+      where: { id: "questao-1", excluidoEm: null },
+      select: { respostaCorreta: true, saibaMais: true },
+    });
+    expect(resposta).toEqual(questao);
+  });
+
+  test("deve agregar a contagem de respostas por alternativa numa unica query", async () => {
+    const agregado = [
+      { respostaMarcada: AlternativaQuestao.B, _count: { _all: 3 } },
+      { respostaMarcada: AlternativaQuestao.A, _count: { _all: 1 } },
+    ];
+    (prisma.resolucaoQuestao.groupBy as jest.Mock).mockResolvedValue(agregado);
+
+    const resposta = await repository.contarRespostasPorAlternativa("questao-1");
+
+    expect(prisma.resolucaoQuestao.groupBy).toHaveBeenCalledWith({
+      by: ["respostaMarcada"],
+      where: { questaoId: "questao-1", excluidoEm: null },
+      _count: { _all: true },
+    });
+    expect(resposta).toEqual(agregado);
   });
 });
