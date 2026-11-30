@@ -11,6 +11,7 @@ import {
   CODIGO_RECOMPENSA_PRIMEIROS_ACERTOS,
   removerItensLegados,
 } from "../src/modules/loja/itens-legados";
+import { ehEntrypointDireto } from "./entrypoint.util";
 
 const prisma = new PrismaClient();
 
@@ -655,7 +656,7 @@ export async function sincronizarCatalogo() {
 
 export const desconectarCatalogo = () => prisma.$disconnect();
 
-if (require.main === module) {
+if (ehEntrypointDireto("seed-catalogo")) {
   sincronizarCatalogo()
     .catch((error: unknown) => {
       console.error("Falha ao sincronizar o catálogo da loja.", error);
