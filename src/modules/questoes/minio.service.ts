@@ -26,7 +26,7 @@ export class MinioService {
       // (usa a 443 padrao). Preservada para nao quebrar upload na homologacao.
       hostname = endpointRaw;
       useSSL = process.env.NODE_ENV === "production";
-      port = useSSL ? undefined : parseInt(apiPort, 10);
+      port = useSSL ? undefined : Number.parseInt(apiPort, 10);
     }
 
     this.minioClient = new Minio.Client({
