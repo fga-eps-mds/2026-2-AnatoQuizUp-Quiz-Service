@@ -1,4 +1,5 @@
 import {
+  schemaBuscarAjudaQuestao,
   schemaBuscarQuestaoQuiz,
   schemaHistoricoQuizQuestoesUsuario,
 } from "@/modules/quiz/quiz.schemas";
@@ -97,6 +98,20 @@ describe("schemaHistoricoQuizQuestoesUsuario", () => {
 
   test("rejeita valores inválidos para somenteErros", () => {
     const resultado = schemaHistoricoQuizQuestoesUsuario.safeParse({ somenteErros: "1" });
+
+    expect(resultado.success).toBe(false);
+  });
+});
+
+describe("schemaBuscarAjudaQuestao", () => {
+  test("aceita um id valido", () => {
+    const resultado = schemaBuscarAjudaQuestao.safeParse({ id: "questao-1" });
+
+    expect(resultado.success).toBe(true);
+  });
+
+  test("rejeita id vazio", () => {
+    const resultado = schemaBuscarAjudaQuestao.safeParse({ id: "" });
 
     expect(resultado.success).toBe(false);
   });

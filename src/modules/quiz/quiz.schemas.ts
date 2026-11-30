@@ -5,6 +5,11 @@ import { VALORES_DIFICULDADE } from "../questoes/questoes.schemas";
 
 // Schemas Zod do quiz: filtros de busca, resposta e historico.
 
+// Params da ajuda: id da questao na rota.
+export const schemaBuscarAjudaQuestao = z.object({
+  id: z.string().trim().min(1),
+});
+
 // Query da busca de questoes: filtros opcionais e paginacao (limite ate 100).
 export const schemaBuscarQuestaoQuiz = z.object({
   tema: z.string().trim().optional(),

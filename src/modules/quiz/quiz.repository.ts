@@ -297,6 +297,35 @@ export class QuizRepository {
   }
 
   /**
+   * Busca o gabarito e o saiba mais da questao para montar a ajuda (sem expor a
+   * resposta correta ao controller/service alem do necessario para o calculo).
+   *
+   * @param id Id da questao.
+   * @returns Resposta correta e saiba mais, ou null se a questao nao existe/foi excluida.
+   */
+  async buscarQuestaoParaAjuda(id: string) {
+    return await prisma.questao.findUnique({
+      where: { id, excluidoEm: null },
+      select: { respostaCorreta: true, saibaMais: true },
+    });
+  }
+
+  /**
+   * Agrega (uma unica query, sem N+1) a contagem de respostas da questao por
+   * alternativa marcada, somando todos os alunos.
+   *
+   * @param questaoId Id da questao.
+   * @returns Contagem de respostas por alternativa.
+   */
+  async contarRespostasPorAlternativa(questaoId: string) {
+    return await prisma.resolucaoQuestao.groupBy({
+      by: ["respostaMarcada"],
+      where: { questaoId, excluidoEm: null },
+      _count: { _all: true },
+    });
+  }
+
+  /**
    * Lista paginada das resolucoes do usuario (historico), com filtros opcionais por
    * tema/dificuldade/tipo, mais recentes primeiro.
    *

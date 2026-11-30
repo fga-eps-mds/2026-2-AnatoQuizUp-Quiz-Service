@@ -46,6 +46,7 @@ describe("Testa Quiz Controller", () => {
       buscarSaldoMoedas: jest.fn(),
       buscarQuantidadeDeQuestoesPorTema: jest.fn(),
       buscarHistorico: jest.fn(),
+      buscarAjudaQuestao: jest.fn(),
     } as unknown as jest.Mocked<QuizService>;
     controller = new QuizController(quizService);
     jest.clearAllMocks();
@@ -284,6 +285,45 @@ describe("Testa Quiz Controller", () => {
     const nextMock = jest.fn();
     const request = {} as Request;
     await controller.buscarHistorico(request, response, nextMock);
+
+    expect(nextMock).toHaveBeenCalledWith(error);
+  });
+
+  test("buscarAjudaQuestao deve retornar a ajuda da questao", async () => {
+    const ajudaMock = {
+      questaoId: "questao-1",
+      totalRespostas: 4,
+      percentualAcerto: 75,
+      percentualErro: 25,
+      saibaMais: "O ventriculo esquerdo bombeia para a aorta.",
+    };
+    quizService.buscarAjudaQuestao.mockResolvedValue(ajudaMock);
+
+    const { response, status, json } = criarResponseMock();
+    const request = { params: { id: "questao-1" } } as unknown as Request<{ id: string }>;
+
+    await controller.buscarAjudaQuestao(request, response, next);
+
+    expect(quizService.buscarAjudaQuestao).toHaveBeenCalledWith("questao-1");
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith(ajudaMock);
+  });
+
+  test("buscarAjudaQuestao deve chamar next quando a questao nao existe", async () => {
+    const error = new ErroAplicacao({
+      codigoStatus: 404,
+      codigo: CodigoDeErro.NAO_ENCONTRADO,
+      mensagem: MENSAGENS.questaoNaoEncontrada,
+    });
+    quizService.buscarAjudaQuestao.mockRejectedValue(error);
+
+    const { response } = criarResponseMock();
+    const request = { params: { id: "questao-inexistente" } } as unknown as Request<{
+      id: string;
+    }>;
+    const nextMock = jest.fn();
+
+    await controller.buscarAjudaQuestao(request, response, nextMock);
 
     expect(nextMock).toHaveBeenCalledWith(error);
   });
