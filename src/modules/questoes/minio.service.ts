@@ -10,10 +10,24 @@ export class MinioService {
   constructor() {
     const endpointRaw = process.env.MINIO_ENDPOINT || "localhost";
     const apiPort = process.env.MINIO_API_PORT || "9000";
+    const temProtocoloExplicito = /^https?:\/\//i.test(endpointRaw);
 
-    // SSL/porta derivados do protocolo real do endpoint (nao de NODE_ENV): um
-    // MINIO_ENDPOINT "http://minio:9000" em producao nao deve tentar TLS.
-    const { hostname, port, useSSL } = montarEndpointStorage(endpointRaw, apiPort);
+    let hostname: string;
+    let port: number | undefined;
+    let useSSL: boolean;
+
+    if (temProtocoloExplicito) {
+      // Endpoint com protocolo explicito (ex.: "http://minio:9000" do compose de
+      // producao): SSL/porta vem do protocolo real, nao de NODE_ENV.
+      ({ hostname, port, useSSL } = montarEndpointStorage(endpointRaw, apiPort));
+    } else {
+      // Regra historica (homologacao/Railway pode mandar o endpoint sem protocolo,
+      // ex. "xxx.up.railway.app"): SSL inferido de NODE_ENV, sem porta quando SSL
+      // (usa a 443 padrao). Preservada para nao quebrar upload na homologacao.
+      hostname = endpointRaw;
+      useSSL = process.env.NODE_ENV === "production";
+      port = useSSL ? undefined : parseInt(apiPort, 10);
+    }
 
     this.minioClient = new Minio.Client({
       endPoint: hostname,
