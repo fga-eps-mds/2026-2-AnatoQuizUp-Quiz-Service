@@ -2,6 +2,7 @@ import { FonteMoeda, OrigemItemInventario, PrismaClient, TipoItemLoja } from "@p
 
 import { removerItensLegados } from "../src/modules/loja/itens-legados";
 import { desconectarCatalogo, sincronizarCatalogo } from "./seed-catalogo";
+import { impedirSeedDemonstrativoEmProducao } from "./guard-producao";
 
 const prisma = new PrismaClient();
 
@@ -51,6 +52,8 @@ async function registrarCompra(usuarioId: string, codigo: string, equipado = fal
  * estado entre cenarios E2E. Supoe o catalogo atual ja sincronizado.
  */
 export async function semearLojaAvatarE2E() {
+  impedirSeedDemonstrativoEmProducao("seed-e2e-loja-avatar.ts");
+
   // 1. Limpa so os dados dos alunos de teste.
   await prisma.usoItem.deleteMany({ where: { usuarioId: { in: IDS_ALUNOS } } });
   await prisma.transacaoMoeda.deleteMany({ where: { usuarioId: { in: IDS_ALUNOS } } });

@@ -37,3 +37,41 @@ COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
 EXPOSE 3334
 
 CMD ["sh", "-c", "npx prisma migrate deploy && npm run prisma:seed:catalogo:prod && node dist/src/server.js"]
+
+# A separate Debian build avoids copying musl Prisma engines into a glibc runtime.
+FROM node:24-bookworm-slim AS production-build
+WORKDIR /app
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres?schema=public
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package*.json ./
+COPY patches ./patches
+RUN npm ci
+COPY . .
+RUN ./node_modules/.bin/prisma generate && npm run build
+
+FROM node:24-bookworm-slim AS production
+WORKDIR /app
+ENV NODE_ENV=production
+ENV ANATOQUIZUP_PRODUCTION=true
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV PUPPETEER_CACHE_DIR=/opt/puppeteer
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates unzip && rm -rf /var/lib/apt/lists/*
+COPY package*.json ./
+COPY patches ./patches
+RUN npm ci --omit=dev \
+    && apt-get update \
+    && ./node_modules/.bin/puppeteer browsers install chrome --install-deps \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rX /opt/puppeteer
+COPY --from=production-build /app/dist ./dist
+COPY --from=production-build /app/prisma ./prisma
+COPY --from=production-build /app/src/shared/templates ./src/shared/templates
+COPY --from=production-build /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=production-build /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=production-build /app/node_modules/prisma ./node_modules/prisma
+USER node
+EXPOSE 3334
+CMD ["node", "dist/src/server.js"]
+
+FROM runner AS homologation
