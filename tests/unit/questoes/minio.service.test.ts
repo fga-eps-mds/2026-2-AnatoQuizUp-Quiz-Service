@@ -3,6 +3,26 @@ import * as Minio from "minio";
 
 jest.mock("minio");
 
+describe("MinioService em producao com endpoint http interno", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    process.env.NODE_ENV = "production";
+    process.env.MINIO_ENDPOINT = "http://minio:9000";
+    process.env.MINIO_API_PORT = "9000";
+    process.env.MINIO_ROOT_USER = "user";
+    process.env.MINIO_ROOT_PASSWORD = "password";
+  });
+
+  it("nao deve usar SSL quando o endpoint e http, mesmo em producao", () => {
+    new MinioService();
+
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.objectContaining({ endPoint: "minio", port: 9000, useSSL: false }),
+    );
+  });
+});
+
 describe("MinioService", () => {
   let service: MinioService;
   let mockMinioClient: {

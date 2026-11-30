@@ -10,10 +10,13 @@ import {
 } from "@prisma/client";
 
 import { desconectarCatalogo, sincronizarCatalogo } from "./seed-catalogo";
+import { impedirSeedDemonstrativoEmProducao } from "./guard-producao";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  impedirSeedDemonstrativoEmProducao("seed.ts");
+
   console.log("Iniciando o seed do Quiz-Service...");
 
   // 1. Limpando as tabelas na ordem correta logo no início para evitar erros de FK

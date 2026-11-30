@@ -1,25 +1,24 @@
 import * as Minio from "minio";
 
+import { montarEndpointStorage } from "@/config/storage";
+
 // Servico de upload de imagens das questoes no MinIO/S3.
 export class MinioService {
   private minioClient: Minio.Client;
   private bucketName = "anatoquizup-imagens";
 
   constructor() {
-    // Endpoint sem protocolo (o cliente usa hostname puro).
     const endpointRaw = process.env.MINIO_ENDPOINT || "localhost";
-    const cleanEndPoint = endpointRaw.replace(/^https?:\/\//, "");
+    const apiPort = process.env.MINIO_API_PORT || "9000";
 
-    // SSL em producao ou quando o endpoint ja vem como https.
-    const useSSL = process.env.NODE_ENV === "production" || endpointRaw.startsWith("https");
-
-    // Com SSL deixa a porta padrao; sem SSL usa a porta da API configurada.
-    const port = useSSL ? undefined : parseInt(process.env.MINIO_API_PORT || "9000", 10);
+    // SSL/porta derivados do protocolo real do endpoint (nao de NODE_ENV): um
+    // MINIO_ENDPOINT "http://minio:9000" em producao nao deve tentar TLS.
+    const { hostname, port, useSSL } = montarEndpointStorage(endpointRaw, apiPort);
 
     this.minioClient = new Minio.Client({
-      endPoint: cleanEndPoint,
-      port: port,
-      useSSL: useSSL,
+      endPoint: hostname,
+      port,
+      useSSL,
       accessKey: process.env.MINIO_ROOT_USER || "",
       secretKey: process.env.MINIO_ROOT_PASSWORD || "",
     });

@@ -85,6 +85,11 @@ export async function configurarStorage() {
     return;
   }
 
+  if (!env.STORAGE_AUTO_PROVISION) {
+    console.log("[Storage] Auto-provisionamento desabilitado, bucket nao sera criado no boot.");
+    return;
+  }
+
   const bucketName = "anatoquizup-imagens";
 
   try {

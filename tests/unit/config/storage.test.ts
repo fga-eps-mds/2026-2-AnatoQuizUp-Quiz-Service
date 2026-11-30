@@ -57,6 +57,17 @@ describe("Storage Configuration", () => {
     expect(minioAdmin.setBucketPolicy).toHaveBeenCalled();
   });
 
+  it("nao cria o bucket quando o auto-provisionamento esta desabilitado", async () => {
+    const minioAdmin = criarMinioMock();
+    const { configurarStorage } = await carregarStorage(
+      { STORAGE_AUTO_PROVISION: "false" },
+      minioAdmin,
+    );
+
+    await expect(configurarStorage()).resolves.toBeUndefined();
+    expect(minioAdmin.bucketExists).not.toHaveBeenCalled();
+  });
+
   it("nao inicializa o MinIO quando o storage esta desabilitado", async () => {
     const minioAdmin = criarMinioMock();
     const { configurarStorage } = await carregarStorage(
