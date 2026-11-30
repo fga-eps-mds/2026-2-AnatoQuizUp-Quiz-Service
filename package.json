@@ -17,6 +17,7 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:seed:e2e": "tsx prisma/seed.e2e.ts",
     "prisma:seed:e2e:loja-avatar": "tsx prisma/seed-e2e-loja-avatar.ts",
+    "prisma:seed:e2e:missoes": "tsx prisma/seed-e2e-missoes.ts",
     "prisma:seed:homologacao": "node dist/prisma/seed-homologacao.js",
     "prisma:seed:catalogo": "tsx prisma/seed-catalogo.ts",
     "prisma:seed:catalogo:prod": "node dist/prisma/seed-catalogo.js",
