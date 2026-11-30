@@ -2,6 +2,7 @@ import { FonteMoeda, OrigemItemInventario, PrismaClient, TipoItemLoja } from "@p
 
 import { removerItensLegados } from "../src/modules/loja/itens-legados";
 import { desconectarCatalogo, sincronizarCatalogo } from "./seed-catalogo";
+import { ehEntrypointDireto } from "./entrypoint.util";
 
 const prisma = new PrismaClient();
 
@@ -96,7 +97,7 @@ export const desconectarSeedLojaAvatarE2E = () => prisma.$disconnect();
 
 // `npm run prisma:seed:e2e:loja-avatar`: restaura so os alunos de teste da loja e
 // do avatar (usado pelos E2E entre cenarios), garantindo o catalogo atual antes.
-if (require.main === module) {
+if (ehEntrypointDireto("seed-e2e-loja-avatar")) {
   sincronizarCatalogo()
     .then(semearLojaAvatarE2E)
     .then(async () => {
