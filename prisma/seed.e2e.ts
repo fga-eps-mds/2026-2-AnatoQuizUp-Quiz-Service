@@ -12,6 +12,7 @@ import {
 
 import { desconectarCatalogo, sincronizarCatalogo } from "./seed-catalogo";
 import { desconectarSeedLojaAvatarE2E, semearLojaAvatarE2E } from "./seed-e2e-loja-avatar";
+import { ehEntrypointDireto } from "./entrypoint.util";
 
 const prisma = new PrismaClient();
 
@@ -851,7 +852,7 @@ async function executarSeedE2ELocal() {
 }
 
 // O executor de homologacao importa executarSeedE2E e fornece IDs reais.
-if (require.main === module) {
+if (ehEntrypointDireto("seed.e2e")) {
   executarSeedE2ELocal()
     .then(async () => {
       await desconectarSeedE2E();
