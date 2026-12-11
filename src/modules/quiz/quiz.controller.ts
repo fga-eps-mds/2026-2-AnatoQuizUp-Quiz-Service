@@ -3,6 +3,7 @@ import type { RespostaQuestaoQuizDto } from "./dto/responses/resposta_questao_qu
 import type { RespostaPaginada } from "@/shared/types/api.types";
 import type { QuizService } from "./quiz.service";
 import type { ResponderQuestaoQuizDto } from "./dto/requests/responder_questao_quiz_dto";
+import type { AjudaQuestaoDto } from "./dto/responses/ajuda_questao_dto";
 
 // Controller HTTP do quiz livre: busca de questoes, resposta, saldo e historico.
 // Delega ao service e devolve JSON; erros sao repassados ao middleware central via next.
@@ -107,6 +108,27 @@ export class QuizController {
         request.query,
       );
       return response.status(200).json(listaResolucaoQuestoesUsuario);
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  /**
+   * GET ajuda da questao: % de acerto/erro agregado e o saiba mais, exibidos no
+   * modal de ajuda ANTES do aluno responder.
+   *
+   * @param request Requisicao com o id da questao na rota.
+   * @param response Resposta com a estatistica agregada e o saiba mais.
+   * @param next Repasse de erro ao middleware central.
+   */
+  buscarAjudaQuestao = async (
+    request: Request<{ id: string }>,
+    response: Response<AjudaQuestaoDto>,
+    next: NextFunction,
+  ) => {
+    try {
+      const ajuda = await this.quizService.buscarAjudaQuestao(request.params.id);
+      return response.status(200).json(ajuda);
     } catch (error) {
       return next(error);
     }
