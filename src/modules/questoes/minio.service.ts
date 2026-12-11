@@ -1,25 +1,38 @@
 import * as Minio from "minio";
 
+import { montarEndpointStorage } from "@/config/storage";
+
 // Servico de upload de imagens das questoes no MinIO/S3.
 export class MinioService {
   private minioClient: Minio.Client;
   private bucketName = "anatoquizup-imagens";
 
   constructor() {
-    // Endpoint sem protocolo (o cliente usa hostname puro).
     const endpointRaw = process.env.MINIO_ENDPOINT || "localhost";
-    const cleanEndPoint = endpointRaw.replace(/^https?:\/\//, "");
+    const apiPort = process.env.MINIO_API_PORT || "9000";
+    const temProtocoloExplicito = /^https?:\/\//i.test(endpointRaw);
 
-    // SSL em producao ou quando o endpoint ja vem como https.
-    const useSSL = process.env.NODE_ENV === "production" || endpointRaw.startsWith("https");
+    let hostname: string;
+    let port: number | undefined;
+    let useSSL: boolean;
 
-    // Com SSL deixa a porta padrao; sem SSL usa a porta da API configurada.
-    const port = useSSL ? undefined : parseInt(process.env.MINIO_API_PORT || "9000", 10);
+    if (temProtocoloExplicito) {
+      // Endpoint com protocolo explicito (ex.: "http://minio:9000" do compose de
+      // producao): SSL/porta vem do protocolo real, nao de NODE_ENV.
+      ({ hostname, port, useSSL } = montarEndpointStorage(endpointRaw, apiPort));
+    } else {
+      // Regra historica (homologacao/Railway pode mandar o endpoint sem protocolo,
+      // ex. "xxx.up.railway.app"): SSL inferido de NODE_ENV, sem porta quando SSL
+      // (usa a 443 padrao). Preservada para nao quebrar upload na homologacao.
+      hostname = endpointRaw;
+      useSSL = process.env.NODE_ENV === "production";
+      port = useSSL ? undefined : Number.parseInt(apiPort, 10);
+    }
 
     this.minioClient = new Minio.Client({
-      endPoint: cleanEndPoint,
-      port: port,
-      useSSL: useSSL,
+      endPoint: hostname,
+      port,
+      useSSL,
       accessKey: process.env.MINIO_ROOT_USER || "",
       secretKey: process.env.MINIO_ROOT_PASSWORD || "",
     });

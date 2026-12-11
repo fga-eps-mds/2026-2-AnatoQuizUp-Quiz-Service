@@ -12,6 +12,7 @@ import {
 
 import { desconectarCatalogo, sincronizarCatalogo } from "./seed-catalogo";
 import { desconectarSeedLojaAvatarE2E, semearLojaAvatarE2E } from "./seed-e2e-loja-avatar";
+import { impedirSeedDemonstrativoEmProducao } from "./guard-producao";
 import { ehEntrypointDireto } from "./entrypoint.util";
 
 const prisma = new PrismaClient();
@@ -42,6 +43,8 @@ const IDENTIDADES_PADRAO: IdentidadesSeedE2E = {
 export async function executarSeedE2E(
   identidades: IdentidadesSeedE2E = IDENTIDADES_PADRAO,
 ) {
+  impedirSeedDemonstrativoEmProducao("seed.e2e.ts");
+
   console.log("Iniciando o seed do Quiz-Service...");
 
   // 1. Limpando as tabelas na ordem correta logo no início para evitar erros de FK

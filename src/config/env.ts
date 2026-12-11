@@ -38,6 +38,15 @@ const envSchema = z.object({
   MINIO_API_PORT: z.string().optional(),
   MINIO_CONSOLE_PORT: z.string().optional(),
   MINIO_PUBLIC_URL: z.string().optional(),
+  STORAGE_AUTO_PROVISION: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((valor) => valor === "true"),
+  ANATOQUIZUP_PRODUCTION: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((valor) => valor === "true"),
+  PDF_ASSET_BASE_URL: z.string().optional(),
 });
 
 // Valida o ambiente; se invalido, lanca erro com os campos problematicos.

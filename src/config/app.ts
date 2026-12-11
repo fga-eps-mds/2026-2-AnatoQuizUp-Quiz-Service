@@ -48,6 +48,11 @@ aplicacao.get("/health", (_request, response) => {
   });
 });
 
+// Readiness publico (sem token interno) para o healthcheck do orquestrador.
+aplicacao.get("/ready", (_request, response) => {
+  return response.status(200).json({ status: "ok" });
+});
+
 // Tudo sob /api exige o token interno (servico so e chamado pelo BFF).
 aplicacao.use("/api", middlewareTokenInterno);
 

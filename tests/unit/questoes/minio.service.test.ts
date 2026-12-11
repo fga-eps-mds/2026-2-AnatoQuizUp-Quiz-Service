@@ -3,6 +3,53 @@ import * as Minio from "minio";
 
 jest.mock("minio");
 
+describe("MinioService -- SSL/porta conforme o formato do MINIO_ENDPOINT", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    process.env.MINIO_API_PORT = "9000";
+    process.env.MINIO_ROOT_USER = "user";
+    process.env.MINIO_ROOT_PASSWORD = "password";
+  });
+
+  it("endpoint sem protocolo em producao (ex.: Railway): mantem a regra historica -- SSL por NODE_ENV, sem porta", () => {
+    process.env.NODE_ENV = "production";
+    process.env.MINIO_ENDPOINT = "quiz-minio.up.railway.app";
+
+    new MinioService();
+
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endPoint: "quiz-minio.up.railway.app",
+        port: undefined,
+        useSSL: true,
+      }),
+    );
+  });
+
+  it("endpoint com protocolo https:// explicito: SSL pelo protocolo", () => {
+    process.env.NODE_ENV = "development";
+    process.env.MINIO_ENDPOINT = "https://s3.meudominio.com";
+
+    new MinioService();
+
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.objectContaining({ endPoint: "s3.meudominio.com", useSSL: true }),
+    );
+  });
+
+  it("endpoint com protocolo http:// explicito (compose de producao): nao usa SSL mesmo com NODE_ENV=production", () => {
+    process.env.NODE_ENV = "production";
+    process.env.MINIO_ENDPOINT = "http://minio:9000";
+
+    new MinioService();
+
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.objectContaining({ endPoint: "minio", port: 9000, useSSL: false }),
+    );
+  });
+});
+
 describe("MinioService", () => {
   let service: MinioService;
   let mockMinioClient: {
